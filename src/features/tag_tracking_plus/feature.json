@@ -8,6 +8,11 @@
       "type": "checkbox",
       "label": "Only show tags with new posts",
       "default": false
+    },
+    "excludeOwnPosts": {
+      "type": "checkbox",
+      "label": "Exclude your own posts",
+      "default": false
     }
   }
 }

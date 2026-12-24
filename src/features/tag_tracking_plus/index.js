@@ -6,9 +6,11 @@ import { timelineObject } from '../../utils/react_props.js';
 import { addSidebarItem, removeSidebarItem } from '../../utils/sidebar.js';
 import { tagTimelineFilter } from '../../utils/timeline_id.js';
 import { apiFetch, onClickNavigate } from '../../utils/tumblr_helpers.js';
+import { userBlogNames } from '../../utils/user.js';
 
 const storageKey = 'tag_tracking_plus.trackedTagTimestamps';
 let timestamps;
+let excludeOwnPosts = false;
 
 const excludeClass = 'xkit-tag-tracking-plus-done';
 const includeFiltered = true;
@@ -37,10 +39,11 @@ const refreshCount = async function (tag) {
       { queryParams: { limit: 20, sort: 'recent' } },
     );
 
-    const posts = elements.filter(({ objectType, displayType, recommendedSource }) =>
+    const posts = elements.filter(({ objectType, displayType, recommendedSource, blogName }) =>
       objectType === 'post' &&
       displayType === undefined &&
-      recommendedSource === null,
+      recommendedSource === null &&
+      !(excludeOwnPosts && userBlogNames.includes(blogName)),
     );
 
     let unreadCount = 0;
@@ -135,6 +138,7 @@ export const onStorageChanged = async (changes) => {
   const {
     [storageKey]: timestampsChanges,
     'tag_tracking_plus.preferences.onlyShowNew': onlyShowNewChanges,
+    'tag_tracking_plus.preferences.excludeOwnPosts': excludeOwnPostsChanges,
   } = changes;
 
   if (timestampsChanges) {
@@ -142,6 +146,10 @@ export const onStorageChanged = async (changes) => {
   }
   if (onlyShowNewChanges) {
     sidebarItem.dataset.onlyShowNew = onlyShowNewChanges.newValue;
+  }
+  if (excludeOwnPostsChanges) {
+    excludeOwnPosts = excludeOwnPostsChanges.newValue;
+    refreshAllCounts(true);
   }
 };
 
@@ -153,7 +161,8 @@ export const main = async function () {
 
   ({ [storageKey]: timestamps = {} } = await browser.storage.local.get(storageKey));
 
-  const { onlyShowNew } = await getPreferences('tag_tracking_plus');
+  const { onlyShowNew, excludeOwnPosts: initialExcludeOwnPosts } = await getPreferences('tag_tracking_plus');
+  excludeOwnPosts = initialExcludeOwnPosts;
 
   sidebarItem = addSidebarItem({
     id: 'tag-tracking-plus',
